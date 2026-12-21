@@ -1,0 +1,40 @@
+
+frequency: 50
+sensor_timeout: 0.1
+two_d_mode: true               # 地面赛车锁定2D，极其关键！防止坐标系乱飞
+transform_time_offset: 0.0     # 修复有些厂家驱动时间戳稍微不同步的问题
+transform_timeout: 0.0
+print_diagnostics: true
+debug: false
+publish_tf: true               # 【极其致命开关】：强制画出 TF 连线！
+
+map_frame: map                 # 全局静态地图
+odom_frame: odom               # 里程计起点
+base_link_frame: base_link     # 车身中心
+world_frame: odom              # 告诉 EKF，现在的世界坐标系基于 odom
+
+
+odom0: /odom
+# 矩阵含义: [x, y, z, roll, pitch, yaw, vx, vy, vz, vroll, vpitch, vyaw, ax, ay, az]
+odom0_config: [false, false, false,
+               false, false, false,
+               true,  true,  false,  # 只要 X, Y 方向的平移线速度
+               false, false, true,   # 只要 Z 轴的旋转角速度
+               false, false, false]
+odom0_queue_size: 10
+odom0_nodelay: false
+odom0_differential: false
+odom0_relative: false
+
+imu0: /imu/data
+# 矩阵含义: [x, y, z, roll, pitch, yaw, vx, vy, vz, vroll, vpitch, vyaw, ax, ay, az]
+imu0_config: [false, false, false,
+              false, false, true,    # 极其重要：只要 Yaw (航向角)
+              false, false, false,
+              false, false, true,    # 只要 Z 轴角速度
+              true,  false, false]   # 只要 X 轴线加速度
+imu0_nodelay: false
+imu0_differential: false
+imu0_relative: true            # 【防御机制】：把第一帧IMU数据当做0度，防止车一上电就在地图里原地掉头！
+imu0_queue_size: 10
+imu0_remove_gravitational_acceleration: true # 【防御机制】：剔除重力加速度干扰，专治小车停在斜坡上时的乱飘！

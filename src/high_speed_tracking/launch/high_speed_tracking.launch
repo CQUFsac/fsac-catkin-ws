@@ -1,0 +1,20 @@
+<launch>
+  <arg name="image_topic" default="/camera/color/image_raw" />
+  <arg name="calibration_file" default="$(find high_speed_tracking)/config/homography.yaml" />
+  <arg name="config_file" default="$(find high_speed_tracking)/config/tracking.yaml" />
+  <arg name="model_backend" default="auto" />
+  <arg name="weights_path" default="" />
+  <arg name="onnx_path" default="" />
+  <arg name="engine_path" default="" />
+
+  <node pkg="high_speed_tracking" type="high_speed_tracking_node.py" name="high_speed_tracking" output="screen" required="true">
+    <rosparam command="load" file="$(arg config_file)" />
+    <param name="image_topic" value="$(arg image_topic)" />
+    <param name="calibration_file" value="$(arg calibration_file)" />
+    <param name="model_backend" value="$(arg model_backend)" />
+    <param name="weights_path" value="$(arg weights_path)" />
+    <param name="onnx_path" value="$(arg onnx_path)" />
+    <param name="engine_path" value="$(arg engine_path)" />
+    <param name="yolov5_root" value="$(find scout_deeplearning)/yolov5_autopilot" />
+  </node>
+</launch>

@@ -1,0 +1,22 @@
+# 跨平台（Windows 编辑 -> Linux/ROS 运行）统一文本行尾
+* text=auto eol=lf
+
+# 二进制文件不做行尾转换
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.bmp binary
+*.ico binary
+*.ttf binary
+*.otf binary
+*.woff binary
+*.woff2 binary
+*.pdf binary
+*.pack binary
+*.a binary
+*.lib binary
+*.bin binary
+*.wav binary
+*.bag binary
+*.pcap binary

@@ -1,0 +1,48 @@
+<launch>
+  <!-- ============================================================================
+       vcu_bridge.launch — FSAC IPC-VCU CAN Bridge
+
+       Subscribes /cmd_vel (geometry_msgs/Twist) and converts differential
+       (v, omega) to Ackermann (speed, steer_angle) CAN extended frames
+       per FSAC V2.4 protocol.
+
+       Usage:
+         roslaunch vcu_bridge vcu_bridge.launch
+         roslaunch vcu_bridge vcu_bridge.launch can_interface:=can1 wheelbase:=1.60
+       ============================================================================ -->
+
+  <arg name="can_interface"   default="can0" />
+  <arg name="wheelbase"       default="1.55"  doc="Vehicle wheelbase in meters" />
+  <!-- 车检（inspection.py）的转角正弦是 ±75°，而 _d2s() 用它当夹钳上限 —— 必须 ≥75 才
+       不会被削顶。这里持久化：节点由自启动脚本拉起、不带命令行参数，传参会丢。
+       ★ 代价：软件过载保护上限也随之抬到 75°，实车转向若到不了 75° 会顶到机械限位。 -->
+  <arg name="max_steer_angle" default="75.0"  doc="Max steer angle in degrees (clamp in _d2s; 75 for the inspection sine)" />
+  <arg name="tx_rate"         default="50.0"  doc="Control frame send rate (Hz)" />
+  <arg name="fault_rate"      default="10.0"  doc="IPC fault report rate (Hz)" />
+  <arg name="task_start_delay" default="1.0"  doc="Seconds between TASK_DOWN and TASK_START" />
+  <!-- 控制帧门控：as_state = AS_State==as_driving_state 才发 0x1800105；
+                   go_signal = 0x1800204 B0 Go_Flag != 0 才发（原 FSAC 语义） -->
+  <arg name="gate_source"      default="as_state" doc="Control-frame gate source: as_state | go_signal" />
+  <arg name="as_driving_state" default="2"    doc="AS_State value that opens the gate (2=AS_DRIVING)" />
+  <arg name="go_timeout"       default="1.0"  doc="Gate-source watchdog: close gate after N s of silence" />
+  <arg name="cmdvel_timeout"   default="0.5"  doc="/cmd_vel watchdog: zero the command after N s, 0=off" />
+  <!-- 任务完成脉冲宽度（拍 @fault_rate=10Hz）。规则 D 15.1.6：停止后 30s 内未进入完成
+       状态即 USS（DQ/DNF）；而 AS Driving→AS Finished 需"车速为0 且任务完成"同时成立。
+       5 拍(0.5s) 会在车还在滑行时就结束，VCU 可能等不到两条件重叠 —— 取 100 拍(10s)。 -->
+  <arg name="task_fin_ticks"   default="100"  doc="TaskFinish pulse width in fault ticks (10 ticks = 1 s)" />
+
+  <node pkg="vcu_bridge" type="vcu_bridge_node.py" name="vcu_bridge" output="screen">
+    <param name="can_interface"   value="$(arg can_interface)" />
+    <param name="wheelbase"       value="$(arg wheelbase)" />
+    <param name="max_steer_angle" value="$(arg max_steer_angle)" />
+    <param name="tx_rate"         value="$(arg tx_rate)" />
+    <param name="fault_rate"      value="$(arg fault_rate)" />
+    <param name="task_start_delay" value="$(arg task_start_delay)" />
+    <param name="gate_source"     value="$(arg gate_source)" />
+    <param name="as_driving_state" value="$(arg as_driving_state)" />
+    <param name="go_timeout"      value="$(arg go_timeout)" />
+    <param name="cmdvel_timeout"  value="$(arg cmdvel_timeout)" />
+    <param name="task_fin_ticks"  value="$(arg task_fin_ticks)" />
+  </node>
+
+</launch>

@@ -1,0 +1,7 @@
+<launch>
+  <!-- 循迹回放：加载已保存路径，自动沿路径行驶 -->
+  <include file="$(find scout_imu_ins)/launch/imu_ins.launch">
+    <arg name="operation" value="replay" />
+  </include>
+</launch>
+

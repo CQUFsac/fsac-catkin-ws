@@ -1,0 +1,12 @@
+# 示例格式。现场运行 calibrate_homography.py 后会覆盖为真实标定数据。
+calibrated: false
+image_width: 640
+image_height: 480
+source_points: [[160.0, 400.0], [480.0, 400.0], [370.0, 240.0], [270.0, 240.0]]
+destination_points: [[-0.75, 0.0], [0.75, 0.0], [0.75, 5.0], [-0.75, 5.0]]
+bev_width: 700
+bev_height: 800
+x_min_m: -3.0
+x_max_m: 3.0
+y_min_m: -1.0
+y_max_m: 12.0

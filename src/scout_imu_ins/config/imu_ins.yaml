@@ -1,0 +1,28 @@
+# IMU 惯导路径录制 / 循迹参数（加载到 /imu_ins 命名空间）
+
+odom_topic: /odom
+imu_topic: /imu/data
+cmd_vel_topic: /cmd_vel
+frame_id: odom
+
+# RViz 路径高度（略高于网格，避免 z=0 被遮挡）
+path_z_offset: 0.05
+
+# 录制：移动超过 min_dist 或转向超过 min_yaw 才采样一个点
+record_min_dist: 0.15
+record_min_yaw: 0.08
+
+# IMU 航向角与里程计航向融合权重（越大越信任 IMU）
+imu_yaw_alpha: 0.02
+
+# 循迹控制
+replay_speed: 0.35
+max_speed: 0.8
+max_angular: 1.0
+# 逐点循迹：中间路点到达容差 / 终点位置与航向容差
+waypoint_tol_xy: 0.25
+goal_tol_xy: 0.25
+goal_tol_yaw: 0.25
+control_rate: 20.0
+loop_path: false
+

@@ -1,0 +1,47 @@
+<launch>
+  <!--
+    A11 无人车视频：U 型路径循迹（虚拟视角 C 的画面来源）
+
+    复用任务 2（八字绕环）已经在车上跑通的链路，只换两样：
+      * path_file  -> paths/uturn_path.yaml（由 scripts/gen_uturn_path.py 生成）
+      * rviz 配置  -> rviz/uturn_path.rviz（规划路径 + 实际轨迹；**车上无雷达，不含点云**）
+
+    ⚠️ 默认 auto_operation=""（**手动触发**）：录制时需要在"打板做完、AS Ready 之前"这一精确时刻
+       再让车开始循迹，所以默认不自动跑。起完本 launch 后，另开终端执行：
+           rosservice call /imu_ins/start_replay
+       想让它 2 秒后自动跑（任务式回放），传 auto_operation:=replay。
+
+    ⚠️ 前置条件（重要）：/odom 必须【已经】在发布。
+       _begin_replay 要求 /odom 已就绪，否则打 "Replay: /odom not ready, origin not set." 并静默不跑。
+       ⇒ 先起 scout_imu_odom，确认 `rostopic hz /odom` 有数据，再起本 launch。
+
+    ⚠️ 原点语义：start_replay 那一刻的位姿 = 路径坐标系的原点与朝向
+       ⇒ 先把车摆正（车头对准 U 型第一段直道），再触发 start_replay。
+
+    用法:
+      roslaunch scout_imu_ins imu_ins_uturn.launch                       # 手动触发（录制用）
+      roslaunch scout_imu_ins imu_ins_uturn.launch replay_speed:=0.6
+      roslaunch scout_imu_ins imu_ins_uturn.launch auto_operation:=replay  # 2 秒后自动跑
+      roslaunch scout_imu_ins imu_ins_uturn.launch enable_rviz:=false      # 虚拟视角另开
+  -->
+
+  <arg name="path_file" default="$(find scout_imu_ins)/paths/uturn_path.yaml" />
+  <arg name="replay_speed" default="0.5"
+       doc="巡航速度 m/s。A11 的 [仅无人车] 行驶段没有最低速度要求；0.5 跑完 29.4 m 约 59 s" />
+  <arg name="auto_operation" default=""
+       doc="留空=手动（用 rosservice call /imu_ins/start_replay 触发）；replay=启动 2 秒后自动跑" />
+  <arg name="enable_rviz" default="true" />
+
+  <node pkg="scout_imu_ins" type="imu_path_nav.py" name="imu_ins" output="screen">
+    <rosparam file="$(find scout_imu_ins)/config/imu_ins.yaml" command="load" />
+    <!-- 下面几行必须写在 rosparam 之后：后写的私参覆盖 yaml 里的同名值 -->
+    <param name="path_file" value="$(arg path_file)" />
+    <param name="replay_speed" value="$(arg replay_speed)" />
+    <param name="auto_operation" value="$(arg auto_operation)" />
+  </node>
+
+  <group if="$(arg enable_rviz)">
+    <node pkg="rviz" type="rviz" name="rviz" output="screen"
+          args="-d $(find scout_imu_ins)/rviz/uturn_path.rviz" required="false" />
+  </group>
+</launch>

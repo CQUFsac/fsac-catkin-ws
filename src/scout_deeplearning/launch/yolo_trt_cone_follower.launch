@@ -1,0 +1,222 @@
+<launch>
+  <!-- Base bringup (odom + TF) -->
+
+  <!-- LiDAR bringup (rslidar points) -->
+  <arg name="enable_rslidar" default="true" />
+  <group if="$(arg enable_rslidar)">
+    <!-- This file typically lives in scout_bringup -->
+    <include file="$(find scout_bringup)/launch/open_rslidar.launch" />
+  </group>
+
+  <!-- TensorRT model paths -->
+  <arg name="onnx_path" default="" />
+  <arg name="engine_path" default="" />
+  <arg name="model_imgsz" default="640" />
+  <arg name="fp16" default="true" />
+  <arg name="workspace" default="2048" />
+
+  <!-- Cone class mapping -->
+  <arg name="blue_class_id" default="1" />
+  <arg name="orange_class_id" default="0" />
+
+  <!-- Topics -->
+  <arg name="image_topic" default="/camera/color/image_raw" />
+  <arg name="lidar_topic" default="/rslidar_points" />
+  <arg name="imu_topic" default="/imu/data" />
+  <arg name="cmd_topic" default="/cmd_vel" />
+  <arg name="debug_image_topic" default="/yolo_trt_debug_image" />
+  <arg name="scout_status_topic" default="/scout_status" />
+  <arg name="odom_topic" default="/odom" />
+
+  <!-- LiDAR clustering + IMU preintegration cone fusion -->
+  <arg name="enable_cone_fusion" default="true" />
+  <arg name="publish_cone_map" default="true" />
+  <!-- Target frame for cone output (must exist in TF). Common: odom / odom_link -->
+  <arg name="cone_map_frame_id" default="odom" />
+  <arg name="cone_local_frame_id" default="cone_local" />
+  <arg name="cone_pose_topic" default="/cones_local" />
+
+  <!-- DBSCAN / ROI defaults (tune per lidar & cone size) -->
+  <arg name="cone_max_lidar_points" default="12000" />
+  <arg name="cone_voxel_size" default="0.08" />
+  <arg name="cone_roi_x_min" default="0.5" />
+  <arg name="cone_roi_x_max" default="12.0" />
+  <arg name="cone_roi_y_abs_max" default="4.0" />
+  <arg name="cone_roi_z_min" default="-1.2" />
+  <arg name="cone_roi_z_max" default="1.2" />
+  <arg name="cone_dbscan_eps" default="0.25" />
+  <arg name="cone_dbscan_min_samples" default="12" />
+  <arg name="cone_min_cluster_points" default="18" />
+  <arg name="cone_max_cluster_points" default="800" />
+
+  <!-- Simple cone map association/smoothing -->
+  <arg name="cone_assoc_radius" default="0.60" />
+  <arg name="cone_map_alpha" default="0.35" />
+  <arg name="cone_map_ttl" default="2.0" />
+  <arg name="cone_map_max_size" default="80" />
+
+  <!-- Optional localization / sensor fusion -->
+  <!-- NOTE: RF2O/laser_scan_matcher may report "Invalid number of rays" when fed raw PointCloud2.
+       Keep disabled by default to avoid affecting driving pipeline. -->
+  <arg name="enable_scan_matcher" default="false" />
+  <arg name="scan_matcher_publish_pose" default="true" />
+  <arg name="scan_matcher_use_cloud_input" default="true" />
+  <arg name="scan_matcher_use_imu" default="true" />
+  <arg name="scan_matcher_use_odom" default="false" />
+  <arg name="enable_imu_gate" default="true" />
+
+  <!-- One-side cone fallback tuning (centerline from single boundary) -->
+  <arg name="track_width_m" default="1.3" />
+  <arg name="one_side_center_ratio" default="0.5" />
+  <arg name="one_side_default_lane_ratio" default="0.36" />
+  <arg name="lane_width_px_ema_alpha" default="0.25" />
+  <arg name="lookahead_near_ratio" default="0.28" />
+  <arg name="lookahead_far_ratio" default="0.70" />
+  <arg name="mid_x_smooth_kernel" default="3" />
+  <arg name="target_xy_alpha" default="0.35" />
+  <arg name="max_target_jump_px" default="90.0" />
+  <!-- LiDAR assist in control loop -->
+  <arg name="enable_lidar_assist" default="true" />
+  <arg name="camera_decision_only" default="true" />
+  <arg name="enable_lidar_no_cone_crawl" default="false" />
+  <arg name="lidar_assist_x_min" default="0.35" />
+  <arg name="lidar_assist_x_max" default="5.5" />
+  <arg name="lidar_assist_y_abs_max" default="2.5" />
+  <arg name="lidar_assist_front_half_width" default="0.75" />
+  <arg name="lidar_assist_weight_straight" default="0.20" />
+  <arg name="lidar_assist_weight_curve" default="0.30" />
+  <arg name="lidar_assist_weight_one_side" default="0.35" />
+  <arg name="lidar_assist_weight_no_cone" default="0.30" />
+  <arg name="lidar_assist_bias_gain" default="0.70" />
+  <arg name="lidar_assist_max_ang" default="0.35" />
+  <arg name="lidar_assist_balance_thres" default="0.55" />
+  <arg name="lidar_assist_slow_distance" default="2.2" />
+  <arg name="lidar_assist_stop_distance" default="1.0" />
+  <arg name="lidar_assist_min_speed_scale" default="0.25" />
+  <arg name="lidar_assist_no_cone_speed" default="0.12" />
+  <arg name="lidar_assist_min_points" default="8" />
+  <arg name="steer_sign" default="-1.0" />
+  <arg name="drive_sign" default="-1.0" />
+  <arg name="speed_start" default="0.30" />
+  <arg name="max_speed" default="1.5" />
+  <!-- 检测置信度阈值（3 类 YOLOv8n 模型建议 0.50~0.60；默认保持旧 2 类模型行为） -->
+  <arg name="conf_thres" default="0.80" />
+  <arg name="speed_snap_to_target" default="false" />
+  <arg name="speed_ramp_rate_straight" default="0.40" />
+  <arg name="speed_ramp_rate_turn" default="0.25" />
+  <arg name="speed_ramp_rate_coast" default="0.30" />
+  <arg name="speed_reset_lost_frames" default="30" />
+  <arg name="speed_hard_reset_lost_frames" default="60" />
+  <arg name="speed_straight_warmup_frames" default="0" />
+  <arg name="steer_deadband_rad" default="0.03" />
+  <arg name="min_control_dy_px" default="40.0" />
+  <arg name="angular_scale_straight" default="1.0" />
+  <arg name="angular_scale_curve" default="0.85" />
+  <arg name="angular_scale_one_side" default="0.55" />
+
+  <node pkg="scout_deeplearning" type="yolo_trt_cone_follower.py" name="yolo_trt_cone_follower" output="screen">
+    <param name="onnx_path" value="$(arg onnx_path)" />
+    <param name="engine_path" value="$(arg engine_path)" />
+    <param name="model_imgsz" value="$(arg model_imgsz)" />
+    <param name="fp16" value="$(arg fp16)" type="bool" />
+    <param name="workspace" value="$(arg workspace)" />
+
+    <param name="blue_class_id" value="$(arg blue_class_id)" />
+    <param name="orange_class_id" value="$(arg orange_class_id)" />
+
+    <param name="image_topic" value="$(arg image_topic)" />
+    <param name="lidar_topic" value="$(arg lidar_topic)" />
+    <param name="imu_topic" value="$(arg imu_topic)" />
+    <param name="cmd_topic" value="$(arg cmd_topic)" />
+    <param name="debug_image_topic" value="$(arg debug_image_topic)" />
+    <param name="scout_status_topic" value="$(arg scout_status_topic)" />
+    <param name="odom_topic" value="$(arg odom_topic)" />
+    <param name="enable_imu_gate" value="$(arg enable_imu_gate)" type="bool" />
+    <param name="track_width_m" value="$(arg track_width_m)" />
+    <param name="one_side_center_ratio" value="$(arg one_side_center_ratio)" />
+    <param name="one_side_default_lane_ratio" value="$(arg one_side_default_lane_ratio)" />
+    <param name="lane_width_px_ema_alpha" value="$(arg lane_width_px_ema_alpha)" />
+    <param name="lookahead_near_ratio" value="$(arg lookahead_near_ratio)" />
+    <param name="lookahead_far_ratio" value="$(arg lookahead_far_ratio)" />
+    <param name="mid_x_smooth_kernel" value="$(arg mid_x_smooth_kernel)" />
+    <param name="target_xy_alpha" value="$(arg target_xy_alpha)" />
+    <param name="max_target_jump_px" value="$(arg max_target_jump_px)" />
+    <param name="enable_lidar_assist" value="$(arg enable_lidar_assist)" type="bool" />
+    <param name="camera_decision_only" value="$(arg camera_decision_only)" type="bool" />
+    <param name="enable_lidar_no_cone_crawl" value="$(arg enable_lidar_no_cone_crawl)" type="bool" />
+    <param name="lidar_assist_x_min" value="$(arg lidar_assist_x_min)" />
+    <param name="lidar_assist_x_max" value="$(arg lidar_assist_x_max)" />
+    <param name="lidar_assist_y_abs_max" value="$(arg lidar_assist_y_abs_max)" />
+    <param name="lidar_assist_front_half_width" value="$(arg lidar_assist_front_half_width)" />
+    <param name="lidar_assist_weight_straight" value="$(arg lidar_assist_weight_straight)" />
+    <param name="lidar_assist_weight_curve" value="$(arg lidar_assist_weight_curve)" />
+    <param name="lidar_assist_weight_one_side" value="$(arg lidar_assist_weight_one_side)" />
+    <param name="lidar_assist_weight_no_cone" value="$(arg lidar_assist_weight_no_cone)" />
+    <param name="lidar_assist_bias_gain" value="$(arg lidar_assist_bias_gain)" />
+    <param name="lidar_assist_max_ang" value="$(arg lidar_assist_max_ang)" />
+    <param name="lidar_assist_balance_thres" value="$(arg lidar_assist_balance_thres)" />
+    <param name="lidar_assist_slow_distance" value="$(arg lidar_assist_slow_distance)" />
+    <param name="lidar_assist_stop_distance" value="$(arg lidar_assist_stop_distance)" />
+    <param name="lidar_assist_min_speed_scale" value="$(arg lidar_assist_min_speed_scale)" />
+    <param name="lidar_assist_no_cone_speed" value="$(arg lidar_assist_no_cone_speed)" />
+    <param name="lidar_assist_min_points" value="$(arg lidar_assist_min_points)" />
+    <param name="steer_sign" value="$(arg steer_sign)" />
+    <param name="drive_sign" value="$(arg drive_sign)" />
+    <param name="speed_start" value="$(arg speed_start)" />
+    <param name="max_speed" value="$(arg max_speed)" />
+    <param name="conf_thres" value="$(arg conf_thres)" />
+    <param name="speed_snap_to_target" value="$(arg speed_snap_to_target)" type="bool" />
+    <param name="speed_ramp_rate_straight" value="$(arg speed_ramp_rate_straight)" />
+    <param name="speed_ramp_rate_turn" value="$(arg speed_ramp_rate_turn)" />
+    <param name="speed_ramp_rate_coast" value="$(arg speed_ramp_rate_coast)" />
+    <param name="speed_reset_lost_frames" value="$(arg speed_reset_lost_frames)" />
+    <param name="speed_hard_reset_lost_frames" value="$(arg speed_hard_reset_lost_frames)" />
+    <param name="speed_straight_warmup_frames" value="$(arg speed_straight_warmup_frames)" />
+    <param name="steer_deadband_rad" value="$(arg steer_deadband_rad)" />
+    <param name="min_control_dy_px" value="$(arg min_control_dy_px)" />
+    <param name="angular_scale_straight" value="$(arg angular_scale_straight)" />
+    <param name="angular_scale_curve" value="$(arg angular_scale_curve)" />
+    <param name="angular_scale_one_side" value="$(arg angular_scale_one_side)" />
+
+    <param name="enable_cone_fusion" value="$(arg enable_cone_fusion)" type="bool" />
+    <param name="publish_cone_map" value="$(arg publish_cone_map)" type="bool" />
+    <param name="cone_map_frame_id" value="$(arg cone_map_frame_id)" />
+    <param name="cone_local_frame_id" value="$(arg cone_local_frame_id)" />
+    <param name="cone_pose_topic" value="$(arg cone_pose_topic)" />
+
+    <param name="cone_max_lidar_points" value="$(arg cone_max_lidar_points)" />
+    <param name="cone_voxel_size" value="$(arg cone_voxel_size)" />
+    <param name="cone_roi_x_min" value="$(arg cone_roi_x_min)" />
+    <param name="cone_roi_x_max" value="$(arg cone_roi_x_max)" />
+    <param name="cone_roi_y_abs_max" value="$(arg cone_roi_y_abs_max)" />
+    <param name="cone_roi_z_min" value="$(arg cone_roi_z_min)" />
+    <param name="cone_roi_z_max" value="$(arg cone_roi_z_max)" />
+    <param name="cone_dbscan_eps" value="$(arg cone_dbscan_eps)" />
+    <param name="cone_dbscan_min_samples" value="$(arg cone_dbscan_min_samples)" />
+    <param name="cone_min_cluster_points" value="$(arg cone_min_cluster_points)" />
+    <param name="cone_max_cluster_points" value="$(arg cone_max_cluster_points)" />
+
+    <param name="cone_assoc_radius" value="$(arg cone_assoc_radius)" />
+    <param name="cone_map_alpha" value="$(arg cone_map_alpha)" />
+    <param name="cone_map_ttl" value="$(arg cone_map_ttl)" />
+    <param name="cone_map_max_size" value="$(arg cone_map_max_size)" />
+  </node>
+
+  <group if="$(arg enable_scan_matcher)">
+    <node pkg="laser_scan_matcher" type="laser_scan_matcher_node" name="laser_scan_matcher_node" output="screen">
+      <param name="use_cloud_input" value="$(arg scan_matcher_use_cloud_input)" type="bool" />
+      <param name="use_imu" value="$(arg scan_matcher_use_imu)" type="bool" />
+      <param name="use_odom" value="$(arg scan_matcher_use_odom)" type="bool" />
+
+      <param name="publish_pose" value="$(arg scan_matcher_publish_pose)" type="bool" />
+      <!-- base_frame/fixed_frame are used by scan matcher TF -->
+      <param name="base_frame" value="base_link" />
+      <param name="fixed_frame" value="world" />
+
+      <remap from="cloud" to="$(arg lidar_topic)" />
+      <remap from="imu/data" to="$(arg imu_topic)" />
+    </node>
+  </group>
+</launch>
+
+

@@ -1,0 +1,8 @@
+<?xml version="1.0"?>
+<launch>
+  <!-- 仅启动 IMU 驱动，不含调试 subscriber（避免 /IMU_data 警告） -->
+  <node pkg="serial_imu" name="HI226" type="serial_imu" output="screen">
+    <remap from="/imu/data_raw" to="/imu/data"/>
+  </node>
+</launch>
+

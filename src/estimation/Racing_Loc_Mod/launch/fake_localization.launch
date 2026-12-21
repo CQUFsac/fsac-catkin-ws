@@ -1,0 +1,13 @@
+<!-- 
+  fake_localization.launch (Racing_Loc_Mod)
+  仿真定位模式：不使用 LOAM/EKF，直接发布假的 VehicleState
+  用于纯仿真调试（无雷达数据时）
+-->
+<launch>
+  <node name="fake_localization_node" pkg="racing_loc_mod" type="fake_localization_node" output="screen">
+    <param name="fake/init_x"    value="0.0" />
+    <param name="fake/init_y"    value="0.0" />
+    <param name="fake/init_yaw"  value="0.0" />
+    <param name="fake/init_speed" value="1.0" />
+  </node>
+</launch>

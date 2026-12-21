@@ -1,0 +1,24 @@
+<launch>
+  <!--
+    IMU 惯导主 launch
+
+    模式由 operation 参数控制：
+      record  - 自动开始录制
+      replay  - 自动加载路径并循迹
+      idle    - 手动通过服务控制（默认）
+
+    /imu/data、/odom、/cmd_vel 底盘等需由外部 launch 提供。
+  -->
+
+  <arg name="operation" default="idle" doc="idle | record | replay" />
+  <arg name="enable_rviz" default="true" />
+  <arg name="path_file" default="$(find scout_imu_ins)/paths/lap_path.yaml" />
+
+  <include file="$(find scout_imu_ins)/launch/bringup.launch">
+    <arg name="enable_rviz" value="$(arg enable_rviz)" />
+    <arg name="path_file" value="$(arg path_file)" />
+    <arg name="auto_operation" value="$(arg operation)" if="$(eval arg('operation') != 'idle')" />
+    <arg name="auto_operation" value="" unless="$(eval arg('operation') != 'idle')" />
+  </include>
+</launch>
+

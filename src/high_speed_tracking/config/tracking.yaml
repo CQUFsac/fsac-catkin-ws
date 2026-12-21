@@ -1,0 +1,32 @@
+image_topic: /camera/color/image_raw
+model_backend: auto
+weights_path: ""
+onnx_path: ""
+engine_path: ""
+yolov5_root: ""
+device: "0"
+model_imgsz: 640
+conf_thres: 0.40
+iou_thres: 0.45
+max_det: 80
+fp16: true
+trt_workspace_mb: 2048
+# 车上 3 类锥桶 engine 是 YOLOv8 输出（[1,7,8400]，无 objectness）；若换回 YOLOv5 engine 要改回 yolov5
+trt_output_layout: yolov8
+
+left_class_id: 1
+right_class_id: 0
+frame_id: camera_ground
+debug_image_topic: /high_speed_tracking/debug_image
+bev_image_topic: /high_speed_tracking/bev_image
+centerline_topic: /high_speed_tracking/centerline
+status_topic: /high_speed_tracking/tracking_status
+
+min_track_width_m: 0.8
+max_track_width_m: 5.0
+max_pair_dy_m: 1.2
+poly_degree: 2
+fit_residual_threshold_m: 0.45
+centerline_samples: 50
+smoothing_alpha: 0.35
+publish_debug: true

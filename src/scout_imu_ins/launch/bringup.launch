@@ -1,0 +1,19 @@
+<launch>
+  <!-- 惯导节点 + RViz（/imu/data、/odom、底盘由外部 launch 提供，如 scout_imu_odom） -->
+
+  <arg name="enable_rviz" default="true" />
+  <arg name="path_file" default="$(find scout_imu_ins)/paths/lap_path.yaml" />
+  <arg name="auto_operation" default="" />
+
+  <node pkg="scout_imu_ins" type="imu_path_nav.py" name="imu_ins" output="screen">
+    <rosparam file="$(find scout_imu_ins)/config/imu_ins.yaml" command="load" />
+    <param name="path_file" value="$(arg path_file)" />
+    <param name="auto_operation" value="$(arg auto_operation)" />
+  </node>
+
+  <group if="$(arg enable_rviz)">
+    <node pkg="rviz" type="rviz" name="rviz" output="screen"
+          args="-d $(find scout_imu_ins)/rviz/imu_path.rviz" required="false" />
+  </group>
+</launch>
+

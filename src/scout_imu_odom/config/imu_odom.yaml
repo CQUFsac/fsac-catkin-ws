@@ -1,0 +1,46 @@
+# IMU 里程计参数（加载到 /imu_odom 命名空间）
+
+imu_topic: /imu/data
+odom_topic: /imu_odom
+odom_frame: odom
+base_frame: base_footprint
+
+# 使用 IMU 四元数作为姿态；false 时仅用 z 轴角速度积分 yaw
+use_imu_orientation: true
+
+# 平面模式：只发布 x/y/yaw，忽略 z/roll/pitch
+use_2d: true
+
+# 是否对线加速度积分得到位置（纯 IMU 积分漂移较大，可按需关闭）
+integrate_position: true
+
+# 静止时速度衰减系数（0~1，越大衰减越快，抑制漂移）
+velocity_decay: 0.02
+
+# 重力加速度 (m/s^2)
+gravity: 9.80665
+
+# 是否发布 odom -> base_footprint TF
+publish_tf: false
+
+# 两次 IMU 间隔超过该值则跳过（秒）
+max_dt: 0.5
+
+# 指数低通滤波系数 alpha（0~1，越大越贴近原始值，1.0=关闭该项滤波）
+accel_filter_alpha: 0.25
+gyro_filter_alpha: 0.3
+yaw_filter_alpha: 0.4
+velocity_filter_alpha: 0.35
+
+# 静止检测：水平加速度与 z 角速度均低于阈值时触发 ZUPT（零速修正）
+enable_stationary_detect: true
+stationary_accel_threshold: 0.15
+stationary_gyro_threshold: 0.02
+# 连续满足静止条件的 IMU 帧数，防抖避免误判
+stationary_confirm_samples: 8
+# 静止时冻结 yaw，避免 IMU 姿态缓慢漂移
+freeze_yaw_when_stationary: true
+# 静止时在线估计陀螺/加速度偏置并补偿
+estimate_bias_when_stationary: true
+bias_estimation_alpha: 0.02
+

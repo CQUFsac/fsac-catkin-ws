@@ -1,0 +1,7 @@
+<launch>
+  <!-- 录制路径：遥控器开一圈，跑完后 stop_record 保存 -->
+  <include file="$(find scout_imu_ins)/launch/imu_ins.launch">
+    <arg name="operation" value="record" />
+  </include>
+</launch>
+

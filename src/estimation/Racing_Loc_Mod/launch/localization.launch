@@ -1,0 +1,47 @@
+<!-- 
+  localization.launch (Racing_Loc_Mod)
+  LOAM 建图+里程计 → robot_localization EKF 融合 → loam_bridge → VehicleState
+  
+  传感器输入:
+    - /velodyne_points  (RS-Helios-16P 雷达点云)
+    - /imu/data_raw     (IMU)
+    - /odom             (轮速计)
+    
+  输出:
+    - /localization/vehicle_state  (cone_car_core::VehicleState)
+    - TF: odom → base_link
+-->
+<launch>
+  <!-- ==================== LOAM: 点云特征提取 ==================== -->
+  <node name="multiScanRegistration" pkg="loam_velodyne" type="multiScanRegistration" output="screen">
+    <param name="scanPeriod" value="0.1" />           <!-- 10Hz 雷达 -->
+    <param name="systemDelay" value="0.0" />
+  </node>
+
+  <!-- ==================== LOAM: 激光里程计 (高频 ~10Hz) ==================== -->
+  <node name="laserOdometry" pkg="loam_velodyne" type="laserOdometry" output="screen">
+    <param name="scanPeriod" value="0.1" />
+  </node>
+
+  <!-- ==================== LOAM: 建图 (低频 ~1Hz) ==================== -->
+  <node name="laserMapping" pkg="loam_velodyne" type="laserMapping" output="screen">
+    <param name="scanPeriod" value="0.1" />
+  </node>
+
+  <!-- ==================== LOAM: TF 融合 ==================== -->
+  <node name="transformMaintenance" pkg="loam_velodyne" type="transformMaintenance" output="screen" />
+
+  <!-- ==================== EKF: 多源融合 ==================== -->
+  <node name="ekf_localization" pkg="robot_localization" type="ekf_localization_node" output="screen">
+    <rosparam command="load" file="$(find racing_loc_mod)/config/ekf_loam.yaml" />
+  </node>
+
+  <!-- ==================== 桥接: Odometry → VehicleState ==================== -->
+  <node name="loam_bridge_node" pkg="racing_loc_mod" type="loam_bridge_node" output="screen">
+    <param name="odom_topic"        value="/odometry/filtered" />  <!-- EKF 输出 -->
+    <param name="use_ekf"           value="true" />
+    <param name="publish_tf"        value="false" />  <!-- EKF 已经发布 TF -->
+    <param name="speed_filter_alpha" value="0.3" />
+    <param name="base_frame_id"     value="base_link" />
+  </node>
+</launch>

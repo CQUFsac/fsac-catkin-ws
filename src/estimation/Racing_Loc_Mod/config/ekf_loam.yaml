@@ -1,0 +1,80 @@
+# EKF 配置：融合 LOAM 里程计 + IMU + 轮速计
+# 用于 robot_localization 的 ekf_localization_node
+
+frequency: 50                    # 输出频率 50Hz
+two_d_mode: false                # 3D 模式（LOAM 输出 3D）
+publish_tf: true                  # 由 EKF 发布 TF
+
+# 坐标系
+map_frame_id: map
+odom_frame_id: odom
+base_link_frame_id: base_link
+world_frame_id: odom             # EKF 在 odom 坐标系下工作
+
+# ============ Source 1: LOAM 里程计 (/integrated_to_init) ============
+odom0: /integrated_to_init
+odom0_config: [true,  true,  true,    # x, y, z
+               false, false, false,   # roll, pitch, yaw (LOAM 的姿态可能有跳变，先不用)
+               true,  true,  true,    # vx, vy, vz
+               false, false, true,    # vroll, vpitch, vyaw
+               false, false, false]   # ax, ay, az
+odom0_differential: false
+odom0_relative: false
+odom0_queue_size: 10
+
+# ============ Source 2: IMU (/imu/data_raw) ============
+imu0: /imu/data_raw
+imu0_config: [false, false, false,   # x, y, z (IMU 不提供位置)
+              true,  true,  true,     # roll, pitch, yaw
+              false, false, false,    # vx, vy, vz
+              true,  true,  true,     # vroll, vpitch, vyaw
+              true,  true,  true]     # ax, ay, az
+imu0_differential: false
+imu0_relative: false
+imu0_queue_size: 10
+imu0_remove_gravitational_acceleration: true
+
+# ============ Source 3: 轮速计 (/odom) ============
+odom1: /odom
+odom1_config: [false, false, false,  # x, y, z (轮速计航迹推算漂移大，不用位置)
+               false, false, false,  # roll, pitch, yaw
+               true,  true,  false,  # vx, vy, vz
+               false, false, true,   # vroll, vpitch, vyaw
+               false, false, false]  # ax, ay, az
+odom1_differential: false
+odom1_relative: false
+odom1_queue_size: 10
+
+# 过程噪声
+process_noise_covariance: [0.05, 0,    0,    0,    0,    0,    0,     0,     0,    0,    0,    0,    0,    0,    0,
+                           0,    0.05,  0,    0,    0,    0,    0,     0,     0,    0,    0,    0,    0,    0,    0,
+                           0,    0,     0.06, 0,    0,    0,    0,     0,     0,    0,    0,    0,    0,    0,    0,
+                           0,    0,     0,    0.03, 0,    0,    0,     0,     0,    0,    0,    0,    0,    0,    0,
+                           0,    0,     0,    0,    0.03, 0,    0,     0,     0,    0,    0,    0,    0,    0,    0,
+                           0,    0,     0,    0,    0,    0.06, 0,     0,     0,    0,    0,    0,    0,    0,    0,
+                           0,    0,     0,    0,    0,    0,    0.025, 0,     0,    0,    0,    0,    0,    0,    0,
+                           0,    0,     0,    0,    0,    0,    0,     0.025, 0,    0,    0,    0,    0,    0,    0,
+                           0,    0,     0,    0,    0,    0,    0,     0,     0.04, 0,    0,    0,    0,    0,    0,
+                           0,    0,     0,    0,    0,    0,    0,     0,     0,    0.01, 0,    0,    0,    0,    0,
+                           0,    0,     0,    0,    0,    0,    0,     0,     0,    0,    0.01, 0,    0,    0,    0,
+                           0,    0,     0,    0,    0,    0,    0,     0,     0,    0,    0,    0.02, 0,    0,    0,
+                           0,    0,     0,    0,    0,    0,    0,     0,     0,    0,    0,    0,    0.01, 0,    0,
+                           0,    0,     0,    0,    0,    0,    0,     0,     0,    0,    0,    0,    0,    0.01, 0,
+                           0,    0,     0,    0,    0,    0,    0,     0,     0,    0,    0,    0,    0,    0,    0.015]
+
+# 初始估计协方差
+initial_estimate_covariance: [1e-9, 0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,
+                              0,    1e-9, 0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,
+                              0,    0,    1e-9, 0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,
+                              0,    0,    0,    1e-9, 0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,
+                              0,    0,    0,    0,    1e-9, 0,    0,    0,    0,    0,    0,    0,    0,    0,    0,
+                              0,    0,    0,    0,    0,    1e-9, 0,    0,    0,    0,    0,    0,    0,    0,    0,
+                              0,    0,    0,    0,    0,    0,    1e-9, 0,    0,    0,    0,    0,    0,    0,    0,
+                              0,    0,    0,    0,    0,    0,    0,    1e-9, 0,    0,    0,    0,    0,    0,    0,
+                              0,    0,    0,    0,    0,    0,    0,    0,    1e-9, 0,    0,    0,    0,    0,    0,
+                              0,    0,    0,    0,    0,    0,    0,    0,    0,    1e-9, 0,    0,    0,    0,    0,
+                              0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    1e-9, 0,    0,    0,    0,
+                              0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    1e-9, 0,    0,    0,
+                              0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    1e-9, 0,    0,
+                              0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    1e-9, 0,
+                              0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    1e-9]

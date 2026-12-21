@@ -1,0 +1,30 @@
+<launch>
+  <!--
+    显示 U 型**规划路径**（A11 视频第三格用）—— 一键起节点 + rviz。
+
+    ⚠️ 本节点**不订阅任何东西**：不用 IMU / 雷达 / 轮速 / /odom / /cmd_vel。
+    ⚠️ 画面上只有一条**静态规划路径**（绿线），没有箭头、没有已走轨迹
+       —— 那是 2026-10-14 按使用者决定删掉的（推算位姿与真车对不上，反而误导）。
+    ⚠️ rviz 的 Fixed Frame 是 `odom`，由本节点发一个静态单位 TF 撑住（不代表位姿）。
+
+    用法:
+      roslaunch scout_imu_ins uturn_display.launch
+      roslaunch scout_imu_ins uturn_display.launch path_file:=/abs/path/uturn_path.yaml
+      roslaunch scout_imu_ins uturn_display.launch enable_rviz:=false   # rviz 自己另开
+  -->
+
+  <arg name="path_file" default="$(find scout_imu_ins)/paths/uturn_path.yaml" />
+  <arg name="enable_rviz" default="true" />
+
+  <node pkg="scout_imu_ins" type="uturn_path_display.py" name="uturn_display" output="screen">
+    <param name="path_file" value="$(arg path_file)" />
+    <param name="frame_id" value="odom" />
+    <param name="child_frame" value="uturn_display" />
+    <param name="republish" value="2.0" />
+  </node>
+
+  <group if="$(arg enable_rviz)">
+    <node pkg="rviz" type="rviz" name="rviz" output="screen"
+          args="-d $(find scout_imu_ins)/rviz/uturn_path.rviz" required="false" />
+  </group>
+</launch>

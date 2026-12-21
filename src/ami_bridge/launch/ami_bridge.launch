@@ -1,0 +1,29 @@
+<launch>
+  <arg name="serial_port"   default="/dev/ttyACM0" />
+  <arg name="baudrate"      default="115200" />
+  <arg name="publish_rate"  default="1.0" />
+  <arg name="telemetry_rate" default="5.0" />
+  <arg name="enable_task_manager" default="true" />
+  <arg name="accel_onnx_path"   default="" />
+  <arg name="accel_engine_path"  default="" />
+  <arg name="accel_launch_args"  default="" />
+  <arg name="skidpad_path_file" default="" />
+
+  <node pkg="ami_bridge" type="ami_bridge_node.py" name="ami_bridge" output="screen">
+    <param name="serial_port"    value="$(arg serial_port)" />
+    <param name="baudrate"       value="$(arg baudrate)" />
+    <param name="publish_rate"   value="$(arg publish_rate)" />
+    <param name="telemetry_rate" value="$(arg telemetry_rate)" />
+  </node>
+
+  <group if="$(arg enable_task_manager)">
+    <node pkg="ami_bridge" type="task_manager.py" name="task_manager" output="screen">
+      <param name="accel_onnx_path"   value="$(arg accel_onnx_path)" />
+      <param name="accel_engine_path"  value="$(arg accel_engine_path)" />
+      <param name="accel_launch_args"  value="$(arg accel_launch_args)" />
+      <param name="skidpad_path_file"  value="$(arg skidpad_path_file)" />
+    </node>
+  </group>
+
+  <include file="$(find scout_base)/launch/scout_mini_base.launch" />
+</launch>

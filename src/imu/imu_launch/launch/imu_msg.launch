@@ -1,0 +1,9 @@
+<launch>
+	<node pkg="serial_imu" name="HI226" type="serial_imu" output="screen">
+		<param name="port" value="/dev/ttyUSB0" />
+		<param name="baud" value="115200" />
+		<remap from="serial/imu" to="/IMU_data" />
+	</node>	
+
+	<node pkg="serial_imu" name="subscriber_HI226" type="imu_subscriber" output="screen" />
+</launch>

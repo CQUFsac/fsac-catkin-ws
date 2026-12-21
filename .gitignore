@@ -1,0 +1,60 @@
+# ===== ROS catkin 构建产物 =====
+build/
+devel/
+install/
+logs/
+.catkin_workspace
+
+# ===== 第三方克隆（各自带独立 .git 仓库，不在此重复跟踪）=====
+src/navigation/
+src/rf2o_laser_odometry/
+src/rviz_navi_multi_goals_pub_plugin/
+src/scout_base/
+src/ugv_sdk/
+
+# ===== 训练/推理输出目录（yolov5 等）=====
+**/runs/
+
+# ===== 模型权重 / 数据集 / 媒体（体积大，不属于源码）=====
+*.weights
+*.pt
+*.pth
+*.onnx
+*.caffemodel
+*.uff
+*.engine
+*.trt
+*.pb
+*.tflite
+*.h5
+*.bag
+*.pcap
+*.mp4
+*.avi
+*.mkv
+*.mov
+
+# ===== Python =====
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+
+# ===== 编辑器 / 系统 =====
+.vscode/
+.idea/
+Thumbs.db
+Desktop.ini
+.DS_Store
+*~
+*.swp
+
+# ===== 发布整理追加（2026-12-21）=====
+*.bak*
+*.cache
+*.log
+src/scripts/accel/sim_out/
+src/scripts/voice/*.wav

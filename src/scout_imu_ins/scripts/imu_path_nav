@@ -1,0 +1,4 @@
+#!/bin/bash
+# roslaunch 入口：无需 catkin_install 也能从 src/scripts 直接运行
+exec python2 "$(dirname "${BASH_SOURCE[0]}")/imu_path_nav.py" "$@"
+
